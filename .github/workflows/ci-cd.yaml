@@ -15,7 +15,7 @@ on:
 # folders changed."
     paths:
       - src/**
-      - .github/workflows/cart-ci.yml
+      - .github/workflows/ci-cd.yml
 
   pull_request:
     branches:
