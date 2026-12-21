@@ -15,7 +15,7 @@ on:
 # folders changed."
     paths:
       - src/**
-      - .github/workflows/ci-cd.yml
+      - .github/workflows/ci-cd.yaml
 
   pull_request:
     branches:
