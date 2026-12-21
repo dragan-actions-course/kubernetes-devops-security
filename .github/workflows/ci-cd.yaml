@@ -132,7 +132,7 @@ jobs:
     docker-build-scan-push:
         needs: [build-and-test, security-scan]
         runs-on: self-hosted
-    steps:  
+        steps:  
             - name: Checkout code
               uses: actions/checkout@v7
     
