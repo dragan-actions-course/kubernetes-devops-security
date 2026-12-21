@@ -10,6 +10,13 @@ on:
   push:
     branches: 
       - main
+# recommended in monorepos (one Git repo holding multiple independent services, e.g., src/cart/,
+# src/payments/, src/auth/). It tells GitHub: "Only run this workflow if files inside these specific
+# folders changed."
+    paths:
+      - src/**
+      - .github/workflows/cart-ci.yml
+
   pull_request:
     branches:
       - main
@@ -28,15 +35,32 @@ jobs:
               with:
                 distribution: 'temurin'
                 java-version: '8'
+# hashes pom.xml, restores ~/.m2/repository at the start of the job, and saves it at the end.
                 cache: 'maven'
 
             - name: Build and run tests
+# -B (batch mode) disables noisy download progress bars in CI logs, clean wipes stale target/ files on
+# self-hosted runner, and verify runs compilation, unit tests, and JAR packaging.
+# When mvn -B clean verify runs, Maven Surefire automatically finds and executes 
+# NumericApplicationTests.java (Unit tests).
               run: mvn -B clean verify
 
             - name: Upload test reports
+# If a test fails, GitHub Actions normally stops the job before later steps run. if: always() guarantees the reports are still uploaded so you can inspect the failure.
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
+# Maven Surefire is the plugin Maven uses under the hood to run unit tests during mvn test / mvn verif
               with:
                 name: surefire-reports
                 path: target/surefire-reports/
+
+# mvn -B clean verify step generates the coverage files, and the Upload coverage report step publishes them.
+  
+            - name: Upload coverage report
+              if: success()
+              uses: actions/upload-artifact@v7
+              with:
+               name: jacoco-coverage
+               path: target/site/jacoco/
+            
 
