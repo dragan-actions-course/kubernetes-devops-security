@@ -77,10 +77,24 @@ jobs:
                 # actions/checkout defaults to a shallow clone (only the latest commit). 
                 # Gitleaks needs fetch-depth: 0 to scan commit history for leaked secrets.
                 fetch-depth: 0
-            - name: Secret scans (GitLeaks)
-              uses: gitleaks/gitleaks-action@v3
-              env:
-                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            
+            - name: Secret scan (Gitleaks)
+              run: |
+                mkdir -p reports
+                docker run --rm -v "${{ github.workspace }}:/path" \
+                    zricethezav/gitleaks:latest detect \
+                    --source="/path" \
+                    --verbose \
+                    --redact \
+                    --report-format json \
+                    --report-path /path/reports/gitleaks-report.json
+
+            - name: Upload Gitleaks report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                name: gitleaks-report
+                path: reports/gitleaks-report.json
 
             - name: Dependency & IaC scan (Trivy FS)
               uses: aquasecurity/trivy-action@v0.36.0
