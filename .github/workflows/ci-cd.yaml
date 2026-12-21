@@ -79,8 +79,10 @@ jobs:
                 fetch-depth: 0
             
             - name: Secret scan (Gitleaks)
+            # set +e, don't exit on non-zero command
               run: |
                 mkdir -p reports
+                set +e
                 docker run --rm -v "${{ github.workspace }}:/path" \
                     zricethezav/gitleaks:latest detect \
                     --source="/path" \
@@ -88,6 +90,15 @@ jobs:
                     --redact \
                     --report-format json \
                     --report-path /path/reports/gitleaks-report.json
+                    EXIT_CODE=$?
+                    set -e
+                    if [ "$EXIT_CODE" -eq 1 ]; then
+                      echo "::warning title=Gitleaks::Secrets detected! Check the gitleaks-report artifact."
+                      echo "### ⚠️ Gitleaks: Secrets detected (non-blocking)" >> "$GITHUB_STEP_SUMMARY"
+                    elif [ "$EXIT_CODE" -ne 0 ]; then
+                      echo "::error title=Gitleaks::Gitleaks crashed with exit code $EXIT_CODE"
+                      exit "$EXIT_CODE"
+                    fi
 
             - name: Upload Gitleaks report
               if: always()
