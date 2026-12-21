@@ -148,7 +148,7 @@ jobs:
                 tags: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}/numeric:${{ github.sha }}
 
             - name: Scan Docker image (Trivy)
-              uses: aquasecurity/trivy-action@0.36.0
+              uses: aquasecurity/trivy-action@v0.36.0
               with:
                 image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/numeric:${{ github.sha }}
                 format: 'table'
