@@ -1,5 +1,5 @@
 # Stage 1: Build the application JAR
-FROM maven:3.9-eclipse-temurin-8-alpine AS builder
+FROM maven:3.9-eclipse-temurin-8 AS builder
 WORKDIR /app
 
 # Copy dependency definitions and download dependencies first (optimizes caching)
@@ -9,7 +9,7 @@ WORKDIR /app
 # By default, Maven continuously redraws terminal lines to show download progress bars (e.g., 10KB/100KB...). In headless environments like Docker builds or CI/CD pipelines, this floods the console with thousands of redundant progress lines. -B disables the download animations and outputs simple, sequential log entries instead.
 COPY pom.xml .
 
-RUN mvn -f pom.xml dependency:go-offline -B
+RUN mvn -f pom.xml dependency:go-offline -B -Dhttps.protocols=TLSv1.2
 # Maven needs src/main/java present on disk before running package.
 COPY src ./src
 
