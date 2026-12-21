@@ -44,6 +44,10 @@ jobs:
 # self-hosted runner, and verify runs compilation, unit tests, and JAR packaging.
 # When mvn -B clean verify runs, Maven Surefire automatically finds and executes 
 # NumericApplicationTests.java (Unit tests).
+# mvn verify automatically runs:
+# test (Surefire unit tests + JaCoCo instrumentation)
+# package (Spring Boot JAR)
+# verify (PMD lint + any verification checks)
               run: mvn -B clean verify
 
             - name: Upload test reports
