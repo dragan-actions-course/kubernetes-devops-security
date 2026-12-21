@@ -62,5 +62,44 @@ jobs:
               with:
                name: jacoco-coverage
                path: target/site/jacoco/
-            
+
+
+    security-scan:
+        runs-on: self-hosted
+        permissions:
+            contents: read
+            # Needed only if uploading SARIF to GitHub Security tab
+            security-events: write
+        steps:
+            - name: Checkout full history
+              uses: actions/checkout@v7
+              with: 
+                # actions/checkout defaults to a shallow clone (only the latest commit). 
+                # Gitleaks needs fetch-depth: 0 to scan commit history for leaked secrets.
+                fetch-depth: 0
+            - name: Secret scans (GitLeaks)
+              uses: gitleaks/gitleaks-action@v3
+              env:
+                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Dependency & IaC scan (Trivy FS)
+              uses: aquasecurity/trivy-action@v0.36.0
+              with:
+# Vulnerable dependencies in pom.xml (SCA) + misconfigurations in Dockerfile
+                scan-type: 'fs'
+                scan-ref: '.'
+                scanners: 'vuln,misconfig'
+                severity: 'CRITICAL,HIGH'
+                exit-code: '0' 
+
+# Gitleaks → Finds leaked secrets (passwords, API keys, tokens).
+# Trivy (fs) → Finds known CVEs in third-party libraries (pom.xml) and config mistakes
+# (Dockerfile, Kubernetes YAML).
+# Semgrep (SAST) → Scans the Java code you wrote in src/main/ (like NumericController.java) for
+# security bugs such as SQL injection, command injection, path traversal, or insecure Spring
+# annotations. Without SAST, vulnerable custom code would pass both Gitleaks and Trivy.
+            - name: SAST scan (Semgrep)
+              run: |
+                docker run --rm -v "${{ github.workspace }}:/src" \
+                    semgrep/semgrep semgrep scan --config p/java --error /src
 
