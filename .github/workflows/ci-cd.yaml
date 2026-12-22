@@ -57,7 +57,7 @@ jobs:
               if: always()
               uses: actions/upload-artifact@v7
               with: pitest-report
-              path: target/pit-reports/
+              path: target/pitest-reports/
 
             - name: Upload test reports
 # If a test fails, GitHub Actions normally stops the job before later steps run. if: always() guarantees the reports are still uploaded so you can inspect the failure.
