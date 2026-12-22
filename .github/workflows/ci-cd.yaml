@@ -1,6 +1,6 @@
 name: Build and test
 
-#Whenever a workflow runs, GitHub automatically injects a temporary GITHUB_TOKEN into the runner.
+# Whenever a workflow runs, GitHub automatically injects a temporary GITHUB_TOKEN into the runner.
 # The permissions block controls what that token is allowed to do in the repository.
 
 permissions:
