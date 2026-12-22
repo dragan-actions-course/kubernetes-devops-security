@@ -169,6 +169,37 @@ jobs:
 
             - name: Push Docker image
               if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-              run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/numeric:${{ github.sha }} 
+              run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/numeric:${{ github.sha }}
+
+
+    deploy-to-kubernetes:
+        needs: docker-build-scan-push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: self-hosted
+        environment: production
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+
+            - name: Configure kubectl
+              run: |
+                echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > "${{ runner.temp }}/kubeconfig"
+                chmod 600 "${{ runner.temp }}/kubeconfig"
+
+            - name: Deploy to Kubernetes
+              env:
+                KUBECONFIG: ${{ runner.temp }}/kubeconfig
+              run: |
+                IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/numeric:${{ github.sha }}"
+                sed "s|image: replace|image: ${IMAGE}|g" k8s_deployment_service.yaml | kubectl apply -n devsecops -f -
+
+            - name: Verify rollout
+              env:
+                KUBECONFIG: ${{ runner.temp }}/kubeconfig
+              run: kubectl rollout status deployment/devsecops -n devsecops --timeout=120s
+
+            - name: Clean up kubeconfig
+              if: always()
+              run: rm -f "${{ runner.temp }}/kubeconfig"
 
         
