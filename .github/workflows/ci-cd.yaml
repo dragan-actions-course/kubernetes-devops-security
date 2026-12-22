@@ -50,6 +50,22 @@ jobs:
 # verify (PMD lint + any verification checks)
               run: mvn -B clean verify
 
+            - name: Set up JDK 17 for SonarCloud
+              uses: actions/setup-java@v4
+              with:
+                distribution: 'temurin'
+                java-version: '17'
+                cache: 'maven'
+
+            - name: SonarCloud Scan
+              env:
+                SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+              run: |
+                mvn -B sonar:sonar \
+                  -Dsonar.projectKey=${{ secrets.SONAR_PROJECT }} \
+                  -Dsonar.organization=dragan-actions-course \
+                  -Dsonar.host.url=https://sonarcloud.io
+
             - name: Run mutation tests (PITest)
               run: mvn org.pitest:pitest-maven:mutationCoverage
 
