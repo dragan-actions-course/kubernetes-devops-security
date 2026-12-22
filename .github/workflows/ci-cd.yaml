@@ -50,6 +50,15 @@ jobs:
 # verify (PMD lint + any verification checks)
               run: mvn -B clean verify
 
+            - name: Run mutation tests (PITest)
+              run: mvn org.pitest:pitest-maven:mutationCoverage
+
+            - name: Upload mutatin test
+              if: always()
+              uses: actions/upload-artifact@v7
+              with: pitest-report
+              path: target/pit-reports/
+
             - name: Upload test reports
 # If a test fails, GitHub Actions normally stops the job before later steps run. if: always() guarantees the reports are still uploaded so you can inspect the failure.
               if: always()
@@ -73,7 +82,8 @@ jobs:
         runs-on: self-hosted
         permissions:
             contents: read
-            # Needed only if uploading SARIF to GitHub Security tab
+            # That permission exists so Trivy (or Semgrep/Gitleaks) can upload SARIF reports
+            # directly into GitHub → Security → Code scanning alerts (available on public repos or private repos
             security-events: write
         steps:
             - name: Checkout full history
@@ -187,6 +197,7 @@ jobs:
                 chmod 600 "${{ runner.temp }}/kubeconfig"
 
             - name: Deploy to Kubernetes
+              # By default, kubectl reads ~/.kube/config—unless the KUBECONFIG environment variable is set.
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
@@ -194,6 +205,7 @@ jobs:
                 sed "s|image: replace|image: ${IMAGE}|g" k8s_deployment_service.yaml | kubectl apply -n devsecops -f -
 
             - name: Verify rollout
+              # kubectl automatically ignores ~/.kube/config and uses ${{ runner.temp }}/kubeconfig instead!
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: kubectl rollout status deployment/devsecops -n devsecops --timeout=120s

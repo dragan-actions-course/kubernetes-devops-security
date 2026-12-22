@@ -74,3 +74,5 @@ roleRef:
 #     token: $TOKEN
 # EOF
 
+# Paste this output as KUBECONFIG_B64 secret in pipeline
+# base64 -w 0 sa-kubeconfig.yaml
