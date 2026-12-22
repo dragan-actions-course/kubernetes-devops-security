@@ -50,13 +50,17 @@ jobs:
 # verify (PMD lint + any verification checks)
               run: mvn -B clean verify
 
+# SonarCloud's scanner requires JDK 17+: SonarQube Cloud dropped Java 8/11 support for running its
+# analyzer (sonar-maven-plugin). If we run sonar:sonar on JDK 8, it crashes with UnsupportedClassVersionError.
+
             - name: Set up JDK 17 for SonarCloud
               uses: actions/setup-java@v6
               with:
                 distribution: 'temurin'
                 java-version: '17'
                 cache: 'maven'
-
+# -Dsonar.qualitygate.wait=true:Maven waits for SonarCloud to finish evaluating Quality Gate
+# (default timeout: 300s), prints the Pass/Fail status in the Actions log, and fails the job if the Quality Gate is red
             - name: SonarCloud Scan
               env:
                 SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -64,7 +68,8 @@ jobs:
                  mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                   -Dsonar.projectKey=${{ secrets.SONAR_PROJECT }} \
                   -Dsonar.organization=dragan-actions-course \
-                  -Dsonar.host.url=https://sonarcloud.io
+                  -Dsonar.host.url=https://sonarcloud.io \
+                  -Dsonar.qualitygate.wait=true
 
             - name: Run mutation tests (PITest)
               run: mvn org.pitest:pitest-maven:mutationCoverage
