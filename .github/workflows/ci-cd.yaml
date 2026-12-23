@@ -141,7 +141,7 @@ jobs:
 
             - name: Upload Gitleaks report
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                 name: gitleaks-report
                 path: reports/gitleaks-report.json
@@ -162,10 +162,29 @@ jobs:
 # Semgrep (SAST) → Scans the Java code you wrote in src/main/ (like NumericController.java) for
 # security bugs such as SQL injection, command injection, path traversal, or insecure Spring
 # annotations. Without SAST, vulnerable custom code would pass both Gitleaks and Trivy.
+
+
+# docker run --rm -v "${{ github.workspace }}:/src": Runs Semgrep in a disposable container (--rm deletes it afterward) with your repo mounted at /src.
+# semgrep scan /src: Runs static analysis across your source files inside /src.
+# --config p/java: Applies Semgrep's curated Java & Spring security ruleset (checks for injection flaws, unsafe deserialization, insecure Spring endpoints, etc.).
+# --error: Causes Semgrep to exit with code 1 if any finding is detected (failing the pipeline).
+# --json --output /src/reports/semgrep-report.json: Writes the structured findings directly into reports/semgrep-report.json on your runner, which Upload Semgrep report (if: always()) then publishes even if --error fails the step.
             - name: SAST scan (Semgrep)
               run: |
+                mkdir -p reports
                 docker run --rm -v "${{ github.workspace }}:/src" \
-                    semgrep/semgrep semgrep scan --config p/java --error /src
+                    semgrep/semgrep semgrep scan --config p/java \
+                    --error \
+                    --json \
+                    --output /src/reports/semgrep-report.json \
+                    /src
+
+            - name: Upload OPA Conftest report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                name: conftest-report
+                path: reports/semgrep-report.json
 
     
     docker-build-scan-push:
@@ -208,6 +227,16 @@ jobs:
               run: |
                 docker run --rm -v "${{ github.workspace }}:/project" -w /project \
                   openpolicyagent/conftest test Dockerfile k8s_deployment_service.yaml --policy policy/
+                  --output json > reports/conftest-report.json
+
+            
+            - name: Upload OPA Conftest report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                name: conftest-report
+                path: reports/conftest-report.json
+            
 
             - name: Log in to Docker Hub
               if: github.event_name == 'push' && github.ref == 'refs/heads/main'
