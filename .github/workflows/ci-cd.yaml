@@ -61,16 +61,30 @@ jobs:
                 cache: 'maven'
 # -Dsonar.qualitygate.wait=true:Maven waits for SonarCloud to finish evaluating Quality Gate
 # (default timeout: 300s), prints the Pass/Fail status in the Actions log, and fails the job if the Quality Gate is red
-            - name: SonarCloud Scan
-              env:
-                SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-              run: |
-                 mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                  -Dsonar.projectKey=${{ secrets.SONAR_PROJECT }} \
-                  -Dsonar.organization=dragan-actions-course \
-                  -Dsonar.host.url=https://sonarcloud.io \
-                  -Dsonar.qualitygate.wait=true
+            # - name: SonarCloud Scan
+            #   env:
+            #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+            #   run: |
+            #      mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            #       -Dsonar.projectKey=${{ secrets.SONAR_PROJECT }} \
+            #       -Dsonar.organization=dragan-actions-course \
+            #       -Dsonar.host.url=https://sonarcloud.io \
+            #       -Dsonar.qualitygate.wait=true
 
+
+            - name: Vulnerlability Scan
+              run: mvn dependency-check:check
+
+            - name: Upload Vulnerlability scan results
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                name: dependency-check-report
+                path: target/dependency-check-report.* 
+              
+# Dependency & IaC scan (Trivy FS) step already scans pom.xml dependencies for CVEs—and in the real world, 
+# teams usually prefer Trivy over dependency-check-maven because OWASP Dependency-Check downloads a
+# huge NVD database and frequently hits NVD API rate limits without an NVD_API_KEY.
             - name: Run mutation tests (PITest)
               run: mvn org.pitest:pitest-maven:mutationCoverage
 
