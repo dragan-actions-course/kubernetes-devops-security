@@ -85,7 +85,6 @@
 				</outputFormats>
 			</configuration>
 			</plugin>
-			## Adding Dependency Check to pom.xml
 			<!--                   Dependency Check Plugin                   -->
 			<plugin>
 			<groupId>org.owasp</groupId>
