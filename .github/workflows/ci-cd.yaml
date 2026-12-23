@@ -225,8 +225,9 @@ jobs:
 
             - name: Policy-as-Code check (OPA Conftest)
               run: |
+                mkdir -p reports
                 docker run --rm -v "${{ github.workspace }}:/project" -w /project \
-                  openpolicyagent/conftest test Dockerfile k8s_deployment_service.yaml --policy policy/
+                  openpolicyagent/conftest test Dockerfile k8s_deployment_service.yaml --policy policy/ \
                   --output json > reports/conftest-report.json
 
             
