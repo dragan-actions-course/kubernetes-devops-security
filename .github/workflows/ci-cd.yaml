@@ -71,6 +71,9 @@ jobs:
             #       -Dsonar.host.url=https://sonarcloud.io \
             #       -Dsonar.qualitygate.wait=true
 
+# Dependency & IaC scan (Trivy FS) step already scans pom.xml dependencies for CVEs—and in the real world, 
+# teams usually prefer Trivy over dependency-check-maven because OWASP Dependency-Check downloads a
+# huge NVD database and frequently hits NVD API rate limits without an NVD_API_KEY.
 
             - name: Vulnerlability Scan
               run: mvn dependency-check:check
@@ -82,9 +85,7 @@ jobs:
                 name: dependency-check-report
                 path: target/dependency-check-report.* 
               
-# Dependency & IaC scan (Trivy FS) step already scans pom.xml dependencies for CVEs—and in the real world, 
-# teams usually prefer Trivy over dependency-check-maven because OWASP Dependency-Check downloads a
-# huge NVD database and frequently hits NVD API rate limits without an NVD_API_KEY.
+
             - name: Run mutation tests (PITest)
               run: mvn org.pitest:pitest-maven:mutationCoverage
 
