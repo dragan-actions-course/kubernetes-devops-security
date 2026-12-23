@@ -71,20 +71,7 @@ jobs:
             #       -Dsonar.host.url=https://sonarcloud.io \
             #       -Dsonar.qualitygate.wait=true
 
-# Dependency & IaC scan (Trivy FS) step already scans pom.xml dependencies for CVEs—and in the real world, 
-# teams usually prefer Trivy over dependency-check-maven because OWASP Dependency-Check downloads a
-# huge NVD database and frequently hits NVD API rate limits without an NVD_API_KEY.
-
-            - name: Vulnerlability Scan
-              run: mvn dependency-check:check
-
-            - name: Upload Vulnerlability scan results
-              if: always()
-              uses: actions/upload-artifact@v7
-              with:
-                name: dependency-check-report
-                path: target/dependency-check-report.* 
-              
+             
 
             - name: Run mutation tests (PITest)
               run: mvn org.pitest:pitest-maven:mutationCoverage
@@ -206,6 +193,21 @@ jobs:
                 format: 'table'
                 severity: 'CRITICAL,HIGH'
                 exit-code: '0'   # Flip to '1' once base image/Spring Boot CVEs are remediated
+
+# OPA is a Policy-as-Code engine (using a rule language called Rego). Unlike Trivy,
+# OPA does not scan for CVEs—it enforces custom configuration & governance rules on files like Dockerfile and k8s_deployment_service.yaml.
+#  For example, a company writes Rego policies like:
+# "Block any Dockerfile that uses USER root or :latest."
+# "Block any Dockerfile whose FROM image isn't from our private registry (mycorp.azurecr.io)."
+# "Block any Kubernetes Deployment missing a team or cost-center label."
+# v "${{ github.workspace }}:/project" mounts your repo at /project inside the container.
+# -w /project starts Conftest inside /project, so relative paths like Dockerfile, 
+# k8s_deployment_service.yaml, and policy/ resolve directly without needing /project/... in front of every path.
+
+            - name: Policy-as-Code check (OPA Conftest)
+              run: |
+                docker run --rm -v "${{ github.workspace }}:/project" -w /project \
+                  openpolicyagent/conftest test Dockerfile k8s_deployment_service.yaml --policy policy/
 
             - name: Log in to Docker Hub
               if: github.event_name == 'push' && github.ref == 'refs/heads/main'
