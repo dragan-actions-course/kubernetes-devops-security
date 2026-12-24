@@ -279,23 +279,19 @@ jobs:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: kubectl rollout status deployment/devsecops -n devsecops --timeout=120s
 
-            - name: Integration test (Smoke test)
+            - name: Integration test (In-cluster smoke test)
               id: integration_test
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
-                PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].targetPort}')
-                CLUSTER_IP=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.clusterIP}')
-                URL="http://${CLUSTER_IP}:${PORT}"
-
-                HTTP_CODE=$(curl -s -o /tmp/resp.txt -w "%{http_code}" "${URL}/compare/51")
-                BODY=$(cat /tmp/resp.txt)
-                echo "GET ${URL}/compare/51 -> HTTP ${HTTP_CODE} | Body: ${BODY}"
-
-                if [ "$HTTP_CODE" -ne 200 ] || [ "$BODY" != "Greater than 50" ]; then
-                  echo "::error::Integration test failed!"
-                  exit 1
-                fi
+                kubectl run smoke-test -n devsecops --rm -i --restart=Never \
+                  --image=curlimages/curl:8.10.1 -- \
+                  sh -c '
+                    CODE=$(curl -s -o /tmp/body -w "%{http_code}" http://devsecops-svc:8080/compare/51)
+                    BODY=$(cat /tmp/body)
+                    echo "HTTP $CODE | Body: $BODY"
+                    [ "$CODE" -eq 200 ] && [ "$BODY" = "Greater than 50" ]
+                  '
 
             - name: Rollback deployment on test failure
               if: failure() && steps.integration_test.outcome == 'failure'
@@ -305,8 +301,14 @@ jobs:
                 kubectl rollout undo deployment/devsecops -n devsecops
                 kubectl rollout status deployment/devsecops -n devsecops --timeout=120s
 
+           
+            
             - name: Clean up kubeconfig
               if: always()
               run: rm -f "${{ runner.temp }}/kubeconfig"
+
+            
+
+            
 
         
