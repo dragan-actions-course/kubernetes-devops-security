@@ -26,6 +26,21 @@ rules:
 - apiGroups: [""]
   resources: ["services"]
   verbs: ["get", "watch", "list", "create", "update", "patch"]
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "watch", "list", "create", "delete"]
+# pods/attach is a subresource of a Pod that lets you connect your terminal to a running container's
+# standard input/output (e.g., kubectl attach -it my-pod).
+- apiGroups: [""]
+  resources: ["pods/attach"]
+  verbs: ["get", "create"]
+# pods/log is a subresource for fetching container stdout/stderr logs (e.g., kubectl logs my-pod).
+# get: Required to read the log output. Having get on pods alone does not automatically give access to
+# logs—Kubernetes isolates subresources like log, exec, and attach so you can control them separately.
+- apiGroups: [""]
+  resources: ["pods/log"]
+  verbs: ["get"]
+
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 # This role binding allows "github-deployer" service account to manage services and deployments in the

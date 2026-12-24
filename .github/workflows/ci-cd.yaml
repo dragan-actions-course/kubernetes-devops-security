@@ -279,6 +279,8 @@ jobs:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: kubectl rollout status deployment/devsecops -n devsecops --timeout=120s
 
+# Integration Test—it verifies two separate services working together end-to-end.
+
             - name: Integration test (In-cluster smoke test)
               id: integration_test
               env:
@@ -291,7 +293,38 @@ jobs:
                     BODY=$(cat /tmp/body)
                     echo "HTTP $CODE | Body: $BODY"
                     [ "$CODE" -eq 200 ] && [ "$BODY" = "Greater than 50" ]
+
                   '
+# Dynamic Application Security Testing (DAST) is the process of analyzing a web application through the
+# front-end to find vulnerabilities through simulated attacks. This type of approach evaluates the
+# application from the “outside in” by attacking an application like a malicious user would. 
+# After a DAST scanner performs these attacks, it looks for results that are not part of the expected
+# result set and identifies security vulnerabilities.
+# In the real world, a DAST scanner like ZAP is supposed to attack your app from outside the cluster
+# (via Ingress/LoadBalancer/NodePort), just like a real external attacker—not from inside the cluster.
+
+            - name: DAST scan (ZAP API Scan)
+              env:
+                KUBECONFIG: ${{ runner.temp }}/kubeconfig
+              run: |
+                mkdir -p reports
+                chmod 777 reports
+                NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
+                NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
+
+                docker run --rm -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
+                  ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+                  -t "http://${NODE_IP}:${NODE_PORT}/v3/api-docs" \
+                  -f openapi \
+                  -I \
+                  -r zap-report.html
+
+            - name: Upload ZAP DAST report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                name: zap-dast-report
+                path: reports/zap-report.html
 
             - name: Rollback deployment on test failure
               if: failure() && steps.integration_test.outcome == 'failure'
