@@ -18,7 +18,7 @@ spec:
 # Need to add emptyDir when app complains it cannot create TempDir due to readOnlyRootFilesystem: true
       volumes:
       - name: vol
-        emptydir: 
+        emptyDir: 
           sizeLimit: "100Mi"
 
       automountServiceAccountToken: false

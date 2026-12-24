@@ -47,7 +47,7 @@ jobs:
 # mvn verify automatically runs:
 # test (Surefire unit tests + JaCoCo instrumentation)
 # package (Spring Boot JAR)
-# verify (PMD lint + any verification checks)
+#  verify (PMD lint + any verification checks)
               run: mvn -B clean verify
 
 # SonarCloud's scanner requires JDK 17+: SonarQube Cloud dropped Java 8/11 support for running its
