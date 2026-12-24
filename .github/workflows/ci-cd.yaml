@@ -215,7 +215,7 @@ jobs:
 
 # OPA is a Policy-as-Code engine (using a rule language called Rego). Unlike Trivy,
 # OPA does not scan for CVEs—it enforces custom configuration & governance rules on files like Dockerfile and k8s_deployment_service.yaml.
-#  For example, a company writes Rego policies like:
+# For example, a company writes Rego policies like:
 # "Block any Dockerfile that uses USER root or :latest."
 # "Block any Dockerfile whose FROM image isn't from our private registry (mycorp.azurecr.io)."
 # "Block any Kubernetes Deployment missing a team or cost-center label."

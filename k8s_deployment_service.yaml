@@ -15,7 +15,7 @@ spec:
       labels:
         app: devsecops
     spec:
-# Need to add emptyDir when app complains it cannot create TempDir
+# Need to add emptyDir when app complains it cannot create TempDir due to readOnlyRootFilesystem: true
       volumes:
       - name: vol
         emptydir: { sizeLimit: "100Mi" }
@@ -32,7 +32,7 @@ spec:
             protocol: TCP
         securityContext:
            allowPrivilegeEscalation: false
-           readOnlyRootFilesystem: false
+           readOnlyRootFilesystem: true
            runAsNonRoot: true
            runAsUser: 1000
            capabilities:
