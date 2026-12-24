@@ -25,7 +25,7 @@ spec:
       containers:
       - image: replace
         name: devsecops-container
-        volumeMount:
+        volumeMounts:
         - mountPath: /tmp
           name: vol
         ports:
