@@ -154,6 +154,7 @@ jobs:
                 scan-ref: '.'
                 scanners: 'vuln,misconfig'
                 severity: 'CRITICAL,HIGH'
+# fetch-depth: 0 tells Gitleaks to scan every historical commit, not just current files
                 exit-code: '0' 
 
 # Gitleaks → Finds leaked secrets (passwords, API keys, tokens).
@@ -183,7 +184,7 @@ jobs:
               if: always()
               uses: actions/upload-artifact@v7
               with:
-                name: conftest-report
+                name: sast-report
                 path: reports/semgrep-report.json
 
     
@@ -235,7 +236,7 @@ jobs:
               if: always()
               uses: actions/upload-artifact@v7
               with:
-                name: conftest-report
+                name: opa-conftest-report
                 path: reports/conftest-report.json
             
 
@@ -303,21 +304,27 @@ jobs:
 # In the real world, a DAST scanner like ZAP is supposed to attack your app from outside the cluster
 # (via Ingress/LoadBalancer/NodePort), just like a real external attacker—not from inside the cluster.
 
+
+# --user "$(id -u):$(id -g)" lets ZAP write zap-report.html as your runner user without opening permissions to everyone.
+# -e HOME=/tmp ensures ZAP has a writable home directory when running under host UID.
+# When you run the container with --user "$(id -u):$(id -g)", host UID might not own /home/zap inside
+# the container. Setting -e HOME=/tmp points ZAP's home directory to /tmp (which is always writable), so ZAP can save its temporary files without needing root or chmod 777
+# -c zap-rules.conf where exlusion pluginID/URLs are defined
+
             - name: DAST scan (ZAP API Scan)
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
                 mkdir -p reports
-                chmod 777 reports
-                NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
-                NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
-
-                docker run --rm -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
+                docker run --rm --user "$(id -u):$(id -g)" \
+                  -e HOME=/tmp \
+                  -v "${{ github.workspace }}:/zap/wrk:rw" \
                   ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
                   -t "http://${NODE_IP}:${NODE_PORT}/v3/api-docs" \
                   -f openapi \
+                  -c zap-rules.conf \
                   -I \
-                  -r zap-report.html
+                  -r reports/zap-report.html
 
             - name: Upload ZAP DAST report
               if: always()
