@@ -15,10 +15,17 @@ spec:
       labels:
         app: devsecops
     spec:
+# Need to add emptyDir when app complains it cannot create TempDir
+      volumes:
+      - name: vol
+        emptydir: { sizeLimit: "100Mi" }
       automountServiceAccountToken: false
       containers:
       - image: replace
         name: devsecops-container
+        volumeMount:
+        - mountPath: /tmp
+          name: vol
         ports:
           - name: http
             containerPort: 8080
