@@ -219,7 +219,7 @@ jobs:
 # "Block any Dockerfile that uses USER root or :latest."
 # "Block any Dockerfile whose FROM image isn't from our private registry (mycorp.azurecr.io)."
 # "Block any Kubernetes Deployment missing a team or cost-center label."
-# v "${{ github.workspace }}:/project" mounts your repo at /project inside the container.
+#  "${{ github.workspace }}:/project" mounts your repo at /project inside the container.
 # -w /project starts Conftest inside /project, so relative paths like Dockerfile, 
 # k8s_deployment_service.yaml, and policy/ resolve directly without needing /project/... in front of every path.
 
