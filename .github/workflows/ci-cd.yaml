@@ -310,6 +310,7 @@ jobs:
 # When you run the container with --user "$(id -u):$(id -g)", host UID might not own /home/zap inside
 # the container. Setting -e HOME=/tmp points ZAP's home directory to /tmp (which is always writable), so ZAP can save its temporary files without needing root or chmod 777
 # -c zap-rules.conf where exlusion pluginID/URLs are defined
+# -d get exact error if scan fails
 
             - name: DAST scan (ZAP API Scan)
               env:
@@ -320,8 +321,7 @@ jobs:
                 NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
                 NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
 
-                docker run --rm --user "$(id -u):$(id -g)" \
-                  -e HOME=/tmp \
+                docker run --rm \
                   -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
                   ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -d \
                   -t "http://${NODE_IP}:${NODE_PORT}/v3/api-docs" \
