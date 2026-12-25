@@ -31,7 +31,7 @@ jobs:
 
       - name: Collect report & print PASS/FAIL totals
         run: |
-          kubectl logs -l app=kube-bench > kube-bench-report.json
+          kubectl logs job/kube-bench-master > kube-bench-report.json
           jq -r '.Totals | "PASS: \(.total_pass)\nFAIL: \(.total_fail)\nWARN: \(.total_warn)\nINFO: \(.total_info)"' kube-bench-report.json | tee summary.txt
           {
             echo "### CIS Kubernetes Benchmark Totals"
@@ -42,7 +42,7 @@ jobs:
 
       - name: Upload kube-bench JSON report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kube-bench-report
           path: kube-bench-report.json
