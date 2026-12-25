@@ -11,11 +11,12 @@ on:
 jobs:
   kube-bench:
     runs-on: self-hosted
-    env:
-      KUBECONFIG: ${{ runner.temp }}/audit-kubeconfig
+    
 
     steps:
       - name: Configure kubectl
+        env:
+          KUBECONFIG: ${{ runner.temp }}/audit-kubeconfig
         run: |
           printf '%s' "${{ secrets.KUBE_AUDIT_B64 }}" | tr -d '[:space:]' | base64 -d > "$KUBECONFIG"
           chmod 600 "$KUBECONFIG"
