@@ -320,7 +320,6 @@ jobs:
                 mkdir -p reports
                 cp zap-rules.conf reports/
                 sudo chown -R 1000:1000 reports
-                cp zap-rules.conf reports/
                 NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
                 NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
 
