@@ -354,6 +354,21 @@ jobs:
               if: always()
               run: rm -f "${{ runner.temp }}/kubeconfig"
 
+              notify:
+                needs: [build-and-test, security-scan, docker-build-scan-push, deploy-to-kubernetes]
+                if: always()
+                runs-on: self-hosted
+                steps:
+                    - name: Send Slack notification
+                      uses: slackapi/slack-github-action@v4.1.0
+                      with:
+                        webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+                        webhook-type: incoming-webhook
+                        payload: |
+                          {
+                            "text": "Pipeline finished for *${{ github.repository }}* (`${{ github.ref_name }}`) — Build: `${{ needs.build-and-test.result }}`, Security: `${{ needs.security-scan.result }}`, Docker: `${{ needs.docker-build-scan-push.result }}`, Deploy: `${{ needs.deploy-to-kubernetes.result }}` | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
+                          }
+
             
 
             
