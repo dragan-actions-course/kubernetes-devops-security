@@ -305,10 +305,11 @@ jobs:
 # (via Ingress/LoadBalancer/NodePort), just like a real external attacker—not from inside the cluster.
 
 
-# --user "$(id -u):$(id -g)" lets ZAP write zap-report.html as your runner user without opening permissions to everyone.
-# -e HOME=/tmp ensures ZAP has a writable home directory when running under host UID.
-# When you run the container with --user "$(id -u):$(id -g)", host UID might not own /home/zap inside
-# the container. Setting -e HOME=/tmp points ZAP's home directory to /tmp (which is always writable), so ZAP can save its temporary files without needing root or chmod 777
+
+# On my Ubuntu github-runner, runner user (ja) is UID 1001
+# Inside ghcr.io/zaproxy/zaproxy:stable, the built-in zap user is UID 1000, so needs owner
+# write access to reports/ without needing chmod 777.
+# -I tells zap-api-scan.py not to fail the pipeline on warnings (it only fails if there's an actual FAIL alert):
 # -c zap-rules.conf where exlusion pluginID/URLs are defined
 # -d get exact error if scan fails
 
@@ -317,6 +318,8 @@ jobs:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
                 mkdir -p reports
+                cp zap-rules.conf reports/
+                sudo chown -R 1000:1000 reports
                 cp zap-rules.conf reports/
                 NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
                 NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
