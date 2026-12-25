@@ -21,34 +21,69 @@ jobs:
           printf '%s' "${{ secrets.KUBE_AUDIT_B64 }}" | tr -d '[:space:]' | base64 -d > "$KUBECONFIG"
           chmod 600 "$KUBECONFIG"
 
-      - name: Run kube-bench Job
+      - name: Configure kubectl
+        run: |
+          KUBECONFIG_PATH="${{ runner.temp }}/audit-kubeconfig"
+          printf '%s' "${{ secrets.KUBE_AUDIT_B64 }}" | tr -d '[:space:]' | base64 -d > "$KUBECONFIG_PATH"
+          chmod 600 "$KUBECONFIG_PATH"
+          echo "KUBECONFIG=$KUBECONFIG_PATH" >> "$GITHUB_ENV"
+
+      - name: Audit control-plane node
         run: |
           curl -sSLO https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job-master.yaml
           sed -i 's|command: \["kube-bench", "run", "--targets", "master"\]|command: ["kube-bench", "run", "--targets", "master", "--json"]|g' job-master.yaml
           kubectl delete -f job-master.yaml --ignore-not-found
           kubectl apply -f job-master.yaml
           kubectl wait --for=condition=complete job/kube-bench-master --timeout=120s
+          kubectl logs job/kube-bench-master > kube-bench-master.json
+          kubectl delete -f job-master.yaml --ignore-not-found
 
-      - name: Collect report & print PASS/FAIL totals
+      - name: Audit worker nodes (if any)
         run: |
-          kubectl logs job/kube-bench-master > kube-bench-report.json
-          jq -r '.Totals | "PASS: \(.total_pass)\nFAIL: \(.total_fail)\nWARN: \(.total_warn)\nINFO: \(.total_info)"' kube-bench-report.json | tee summary.txt
+          WORKERS=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[*].metadata.name}')
+          if [ -z "$WORKERS" ]; then
+            echo "No separate worker nodes found (single-node cluster) — skipping."
+            exit 0
+          fi
+
+          curl -sSLO https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job-node.yaml
+          sed -i 's|command: \["kube-bench", "run", "--targets", "node"\]|command: ["kube-bench", "run", "--targets", "node", "--json"]|g' job-node.yaml
+
+          for NODE in $WORKERS; do
+            JOB_NAME="kube-bench-node-${NODE}"
+            JOB_FILE="${JOB_NAME}.yaml"
+            cp job-node.yaml "$JOB_FILE"
+            sed -i "s|name: kube-bench-node|name: ${JOB_NAME}|g" "$JOB_FILE"
+            sed -i "s|hostPID: true|hostPID: true\n      nodeName: ${NODE}|g" "$JOB_FILE"
+
+            kubectl delete -f "$JOB_FILE" --ignore-not-found
+            kubectl apply -f "$JOB_FILE"
+            kubectl wait --for=condition=complete "job/${JOB_NAME}" --timeout=120s
+            kubectl logs "job/${JOB_NAME}" > "${JOB_NAME}.json"
+            kubectl delete -f "$JOB_FILE" --ignore-not-found
+          done
+
+      - name: Print PASS/FAIL totals for all nodes
+        run: |
           {
             echo "### CIS Kubernetes Benchmark Totals"
-            echo '```text'
-            cat summary.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+            for FILE in kube-bench-*.json; do
+              [ -f "$FILE" ] || continue
+              echo "#### ${FILE%.json}"
+              echo '```text'
+              jq -r '.Totals | "PASS: \(.total_pass)\nFAIL: \(.total_fail)\nWARN: \(.total_warn)\nINFO: \(.total_info)"' "$FILE"
+              echo '```'
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload kube-bench JSON report
+      - name: Upload kube-bench JSON reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
-          name: kube-bench-report
-          path: kube-bench-report.json
+          name: kube-bench-reports
+          path: kube-bench-*.json
 
-      - name: Clean up kube-bench Job & kubeconfig
+      - name: Clean up kubeconfig & temp files
         if: always()
         run: |
-          kubectl delete -f job-master.yaml --ignore-not-found || true
-          rm -f "$KUBECONFIG" job-master.yaml
+          rm -f "$KUBECONFIG" job-master.yaml job-node.yaml kube-bench-node-*.yaml
