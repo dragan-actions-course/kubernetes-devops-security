@@ -281,6 +281,9 @@ jobs:
               run: kubectl rollout status deployment/devsecops -n devsecops --timeout=120s
 
 # Integration Test—it verifies two separate services working together end-to-end.
+# When istio-injection=enabled is set on devsecops, your ephemeral smoke-test pod from ci-cd.yaml will also get an istio-proxy sidecar—and that sidecar stays running forever after curl exits, causing kubectl run --rm to hang!
+# If we turn on istio-injection=enabled for devsecops, add --annotations="sidecar.istio.io/inject=false" to kubectl run smoke-test command
+# so the test pod runs cleanly without a sidecar.
 
             - name: Integration test (In-cluster smoke test)
               id: integration_test
@@ -289,6 +292,7 @@ jobs:
               run: |
                 kubectl run smoke-test -n devsecops --rm -i --restart=Never \
                   --image=curlimages/curl:8.10.1 -- \
+                  --annotations="sidecar.istio.io/inject=false" \
                   sh -c '
                     CODE=$(curl -s -o /tmp/body -w "%{http_code}" http://devsecops-svc:8080/compare/51)
                     BODY=$(cat /tmp/body)
