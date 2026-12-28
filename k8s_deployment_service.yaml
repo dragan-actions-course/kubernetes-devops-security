@@ -93,8 +93,13 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: devsecops-monitor
-  namespace: monitoring
+# namespace to monitor
+  namespace: devsecops
   labels:
+# helm list -n monitoring
+# NAME            NAMESPACE       REVISION        UPDATED                                 STATUS          CHART                           APP VERSION
+# monitoring      monitoring      1               2026-12-28 10:18:05.496248186 +0000 UTC deployed        kube-prometheus-stack-96.11.1   v0.96.0
+
     release: monitoring   # Must match your kube-prometheus-stack Helm release name
 spec:
   namespaceSelector:
