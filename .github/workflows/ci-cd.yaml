@@ -377,3 +377,5 @@ jobs:
                 {
                   "text": "Pipeline finished for *${{ github.repository }}* (`${{ github.ref_name }}`) — Build: `${{ needs.build-and-test.result }}`, Security: `${{ needs.security-scan.result }}`, Docker: `${{ needs.docker-build-scan-push.result }}`, Deploy: `${{ needs.deploy-to-kubernetes.result }}` | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
                 }    
+
+                
