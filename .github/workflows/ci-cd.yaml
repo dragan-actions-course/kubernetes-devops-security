@@ -290,14 +290,15 @@ jobs:
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
-                kubectl run smoke-test -n devsecops --rm -i --restart=Never \
-                  --image=curlimages/curl:8.10.1 -- \
-                  --annotations="sidecar.istio.io/inject=false" \
+                  kubectl run smoke-test -n devsecops --rm -i --restart=Never \
+                  --image=curlimages/curl:8.10.1 \
+                  --annotations="sidecar.istio.io/inject=false" -- \
                   sh -c '
                     CODE=$(curl -s -o /tmp/body -w "%{http_code}" http://devsecops-svc:8080/compare/51)
                     BODY=$(cat /tmp/body)
                     echo "HTTP $CODE | Body: $BODY"
                     [ "$CODE" -eq 200 ] && [ "$BODY" = "Greater than 50" ]
+                  '
 
                   '
 # Dynamic Application Security Testing (DAST) is the process of analyzing a web application through the

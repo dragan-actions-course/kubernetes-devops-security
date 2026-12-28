@@ -76,6 +76,8 @@ metadata:
 spec:
   ports:
   - port: 8080
+# name http uses so service monitor knows what to service to monitor
+    name: http
     protocol: TCP
     targetPort: 8080
     nodePort: 30080
@@ -83,3 +85,27 @@ spec:
     app: devsecops
   type: NodePort
   
+---
+# ServiceMonitor selects any Service in namespace devsecops with label app: devsecops (devsecops-svc).
+# It looks up the port named http in devsecops-svc (resolves to port 8080).
+# Prometheus scrapes http://<pod-ip>:8080/actuator/prometheus
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: devsecops-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring   # Must match your kube-prometheus-stack Helm release name
+spec:
+  namespaceSelector:
+    matchNames:
+      - devsecops
+  selector:
+    matchLabels:
+      app: devsecops
+  endpoints:
+# must match the port name in services section
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s
+
