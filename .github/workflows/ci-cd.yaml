@@ -329,19 +329,19 @@ jobs:
                 mkdir -p reports
                 cp zap-rules.conf reports/
                 sudo chown -R 1000:1000 reports
-                NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
-                NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
+                # NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
+                # NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
 
                 docker run --rm \
                   -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
                   ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -d \
-                  -t "http://${NODE_IP}:${NODE_PORT}/v3/api-docs" \
+                  -t "http://istio-ingressgateway.istio-ingress.svc.cluster.local/v3/api-docs" \
                   -f openapi \
                   -c zap-rules.conf \
                   -I \
                   -r zap-report.html
                 sudo chown -R "$(id -u):$(id -g)" reports
-
+1
             - name: Upload ZAP DAST report
               if: always()
               uses: actions/upload-artifact@v7
@@ -378,4 +378,3 @@ jobs:
                   "text": "Pipeline finished for *${{ github.repository }}* (`${{ github.ref_name }}`) — Build: `${{ needs.build-and-test.result }}`, Security: `${{ needs.security-scan.result }}`, Docker: `${{ needs.docker-build-scan-push.result }}`, Deploy: `${{ needs.deploy-to-kubernetes.result }}` | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Run>"
                 }    
 
-                
