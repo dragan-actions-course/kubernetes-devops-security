@@ -300,8 +300,6 @@ jobs:
                     echo "HTTP $CODE | Body: $BODY"
                     [ "$CODE" -eq 200 ] && [ "$BODY" = "Greater than 50" ]
                   '
-
-                  '
 # Dynamic Application Security Testing (DAST) is the process of analyzing a web application through the
 # front-end to find vulnerabilities through simulated attacks. This type of approach evaluates the
 # application from the “outside in” by attacking an application like a malicious user would. 
