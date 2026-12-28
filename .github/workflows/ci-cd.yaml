@@ -329,8 +329,7 @@ jobs:
                 mkdir -p reports
                 cp zap-rules.conf reports/
                 sudo chown -R 1000:1000 reports
-                # NODE_PORT=$(kubectl get svc devsecops-svc -n devsecops -o jsonpath='{.spec.ports[0].nodePort}')
-                # NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
+                
 
                 docker run --rm \
                   -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
@@ -341,7 +340,7 @@ jobs:
                   -I \
                   -r zap-report.html
                 sudo chown -R "$(id -u):$(id -g)" reports
-1
+
             - name: Upload ZAP DAST report
               if: always()
               uses: actions/upload-artifact@v7
