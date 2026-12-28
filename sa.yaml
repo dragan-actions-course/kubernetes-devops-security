@@ -44,7 +44,9 @@ rules:
 - apiGroups: ["monitoring.coreos.com"]
   resources: ["servicemonitors"]
   verbs: ["get", "watch", "list", "create", "update", "patch"]
-
+- apiGroups: ["apps"]
+  resources: ["replicasets"]
+  verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 # This role binding allows "github-deployer" service account to manage services and deployments in the
@@ -95,3 +97,46 @@ roleRef:
 
 # Paste this output as KUBECONFIG_B64 secret in pipeline
 # base64 -w 0 sa-kubeconfig.yaml
+---
+# Discovers Pods directly (by Pod labels and container ports), without needing a Service at all.
+# devsecops-svc only exposes port 8080 (Spring Boot app). When istiod injects the istio-proxy sidecar
+# into a pod, it adds a container port named http-envoy-prom
+# istio-proxy:
+#    Port:          15090/TCP, directly on the Pod, not on Service.
+# (And we wouldn't want to expose Envoy's internal stats port on app's Service anyway.)
+# A PodMonitor with namespaceSelector: { any: true } automatically scrapes every Envoy-injected pod
+# across the entire cluster (devsecops, istio-ingress, background jobs without Services, etc.) in one single resource.
+# PodMonitor is used anytime we want Prometheus to scrape pods directly without a Service—such as
+# sidecars, background workers, or DaemonSets
+
+# envoy-stats-monitor (PodMonitor): Scrapes Envoy sidecars across all namespaces
+# (namespaceSelector: { any: true }), so Platform teams deploy it once in monitoring alongside
+# kube-prometheus-stack + Istio. Putting it in an app repo would require giving every app pipeline
+# permissions in monitoring.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: envoy-stats-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchExpressions:
+      - key: istio-prometheus-ignore
+        operator: DoesNotExist
+  namespaceSelector:
+    any: true
+  podMetricsEndpoints:
+
+# /stats/prometheus is Envoy's built-in default metrics endpoint in Istio.
+# When istiod injects istio-proxy into your pod, it does two things automatically:
+# Starts Envoy's metrics server on port 15090 (http-envoy-prom) serving Prometheus-formatted metrics at /stats/prometheus.
+# Stamps prometheus.io/path: /stats/prometheus onto the pod's annotations
+# (for legacy annotation-based Prometheus setups).
+# Because kube-prometheus-stack (Prometheus Operator) ignores prometheus.io/* annotations and defaults
+# PodMonitor paths to /metrics, we explicitly set path: /stats/prometheus in envoy-stats-monitor so it
+# matches Envoy's endpoint!
+    - path: /stats/prometheus
+      interval: 15s
+      port: http-envoy-prom

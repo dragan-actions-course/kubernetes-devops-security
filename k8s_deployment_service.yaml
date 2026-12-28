@@ -84,6 +84,25 @@ spec:
   selector:
     app: devsecops
   type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: devsecops
+  name: devsecops-metrics-svc
+spec:
+  ports:
+# because port 8080 is "locked" in istio mtls policy, in order to "expose" metric to Prometheus, we
+# excluded port 8081 from mtls
+  - port: 8081
+    name: metric
+    protocol: TCP
+    targetPort: 8081
+  selector:
+    app: devsecops
+  type: ClusterIP
+
   
 ---
 # ServiceMonitor selects any Service in namespace devsecops with label app: devsecops (devsecops-svc).
@@ -110,7 +129,7 @@ spec:
       app: devsecops
   endpoints:
 # must match the port name in services section
-    - port: http
+    - port: metric
       path: /actuator/prometheus
       interval: 15s
 

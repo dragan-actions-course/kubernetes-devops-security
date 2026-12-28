@@ -1,0 +1,18 @@
+# Lock 8080 to STRICT mTLS with a portLevelMtls exception only for 8081
+# That way, 100% of business traffic on 8080 is STRICT mTLS, while Prometheus in monitoring keeps
+# scraping /actuator/prometheus on 8081 without needing sidecars on monitoring stack!
+
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: devsecops-mtls
+  namespace: devsecops
+spec:
+  selector:
+    matchLabels:
+      app: devsecops
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8081:
+      mode: PERMISSIVE
