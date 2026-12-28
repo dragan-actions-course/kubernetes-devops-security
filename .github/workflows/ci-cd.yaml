@@ -16,6 +16,7 @@ on:
     paths:
       - src/**
       - .github/workflows/ci-cd.yaml
+      - k8s_deployment_service.yaml
       - Dockerfile
 
   pull_request:
