@@ -290,12 +290,17 @@ jobs:
               id: integration_test
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
+# Once you turn on STRICT mTLS on 8080, smoke-test (with inject=false) and ZAP (on 30080) both need
+# to go through istio-ingressgateway—because istio-ingressgateway has an Envoy sidecar that upgrades
+# their HTTP request to mTLS when talking to devsecops-svc:8080!
+# http://istio-ingressgateway.istio-ingress.svc.cluster.local comes from helm upgrade --install istio-ingressgateway istio/gateway
+# plus namespace (istio-gateway)
               run: |
                   kubectl run smoke-test -n devsecops --rm -i --restart=Never \
                   --image=curlimages/curl:8.10.1 \
                   --annotations="sidecar.istio.io/inject=false" -- \
                   sh -c '
-                    CODE=$(curl -s -o /tmp/body -w "%{http_code}" http://devsecops-svc:8080/compare/51)
+                    CODE=$(curl -s -o /tmp/body -w "%{http_code}" http://istio-ingressgateway.istio-ingress.svc.cluster.local/compare/51)
                     BODY=$(cat /tmp/body)
                     echo "HTTP $CODE | Body: $BODY"
                     [ "$CODE" -eq 200 ] && [ "$BODY" = "Greater than 50" ]

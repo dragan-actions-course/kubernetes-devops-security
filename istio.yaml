@@ -16,3 +16,42 @@ spec:
   portLevelMtls:
     8081:
       mode: PERMISSIVE
+---
+# Tells istio-ingressgateway to listen on port 80 (HTTP) for hosts: ["*"]
+# (and later port 443 with TLS certs). Without a Gateway, istio-ingressgateway won't accept
+# incoming traffic at all.
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: devsecops-gateway
+  namespace: devsecops
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - "*"
+---
+# (The Routing Rules): Binds to devsecops-gateway and tells Envoy where to send the request
+# next—devsecops-svc.devsecops.svc.cluster.local:8080 (over mTLS). Without a VirtualService, 
+# the gateway returns 404 because it has no backend route.
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: devsecops-vs
+  namespace: devsecops
+spec:
+  hosts:
+  - "*"
+  gateways:
+  - devsecops-gateway
+  http:
+  - route:
+    - destination:
+        host: devsecops-svc.devsecops.svc.cluster.local
+        port:
+          number: 8080
