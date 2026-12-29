@@ -315,30 +315,33 @@ jobs:
 # In the real world, a DAST scanner like ZAP is supposed to attack your app from outside the cluster
 # (via Ingress/LoadBalancer/NodePort), just like a real external attacker—not from inside the cluster.
 
+      
 
-
+# Runs outside of the cluster, ZAP-Zed Attack Proxy (originally OWASP ZAP, finds security vulnerabilities in a running web application or API
 # On my Ubuntu github-runner, runner user (ja) is UID 1001
 # Inside ghcr.io/zaproxy/zaproxy:stable, the built-in zap user is UID 1000, so needs owner
 # write access to reports/ without needing chmod 777.
 # -I tells zap-api-scan.py not to fail the pipeline on warnings (it only fails if there's an actual FAIL alert):
 # -c zap-rules.conf where exlusion pluginID/URLs are defined
 # -d get exact error if scan fails
+# get port number kubectl get svc istio-ingressgateway -n istio-ingress -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}'
+# this avoids adding Service account which runs this pipeline rights to read the services
 
             - name: DAST scan (ZAP API Scan)
               env:
                 KUBECONFIG: ${{ runner.temp }}/kubeconfig
               run: |
+                sudo rm -rf "${{ github.workspace }}/reports"
                 mkdir -p reports
                 cp zap-rules.conf reports/
                 sudo chown -R 1000:1000 reports
-                NODE_PORT=$(kubectl get svc istio-ingressgateway -n istio-ingress -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}')
                 NODE_IP=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}' | sed -E 's|https?://([^:]+).*|\1|')
                 
 
                 docker run --rm \
                   -v "${{ github.workspace }}/reports:/zap/wrk:rw" \
                   ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -d \
-                  -t "http://$NODE_IP:$NODE_PORT/v3/api-docs" \
+                  -t "http://$NODE_IP:31933/v3/api-docs" \
                   -f openapi \
                   -c zap-rules.conf \
                   -I \
